@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1" fx:controller="it.project.mailclient.controller.MainController" prefWidth="1050" prefHeight="740">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+    <top><VBox spacing="8"><HBox spacing="20"><Label text="Mail Client"/><Label fx:id="accountLabel"/><Label fx:id="connectionLabel"/></HBox><Separator/></VBox></top>
+    <center><VBox spacing="12">
+        <VBox fx:id="loginPane" spacing="10">
+            <Label text="Inserisci il tuo indirizzo email (nessuna password)"/>
+            <TextField fx:id="accountField" promptText="alice@example.com" onAction="#login"/>
+            <Button fx:id="loginButton" text="Accedi" onAction="#login"/>
+        </VBox>
+        <VBox fx:id="inboxPane" spacing="10" VBox.vgrow="ALWAYS">
+            <HBox spacing="8">
+                <Button text="Nuovo messaggio" onAction="#newEmail"/>
+                <Button text="Rispondi" onAction="#reply"/>
+                <Button text="Rispondi a tutti" onAction="#replyAll"/>
+                <Button text="Inoltra" onAction="#forward"/>
+                <Button fx:id="deleteButton" text="Elimina" onAction="#delete"/>
+            </HBox>
+            <SplitPane dividerPositions="0.4" VBox.vgrow="ALWAYS">
+                <ListView fx:id="emailList"/>
+                <TextArea fx:id="detailArea" editable="false" wrapText="true"/>
+            </SplitPane>
+        </VBox>
+        <VBox fx:id="composePane" spacing="8">
+            <Label text="Componi messaggio — destinatari separati da virgola o punto e virgola"/>
+            <TextField fx:id="recipientsField" promptText="Destinatari"/>
+            <TextField fx:id="subjectField" promptText="Oggetto"/>
+            <TextArea fx:id="bodyArea" promptText="Testo del messaggio" wrapText="true" prefRowCount="7"/>
+            <HBox spacing="8"><Button fx:id="sendButton" text="Invia" onAction="#send"/><Button fx:id="cancelButton" text="Annulla" onAction="#cancelCompose"/></HBox>
+        </VBox>
+    </VBox></center>
+    <bottom><Label fx:id="messageLabel" wrapText="true" text="Avvia il server per effettuare l'accesso."/></bottom>
+</BorderPane>
