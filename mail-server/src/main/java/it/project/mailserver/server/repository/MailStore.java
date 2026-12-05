@@ -1,0 +1,114 @@
+package it.project.mailserver.server.repository;
+
+
+import com.google.gson.*;
+import it.project.mailserver.server.model.ServerModels.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.time.Instant;
+import java.security.*;
+import java.util.*;
+
+/** Repository dimostrativo: un lock globale protegge stato e file. */
+public final class MailStore {
+    private final Path file;
+    private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+    private State state;
+    public MailStore(Path file, List<String> accounts) throws IOException {
+        this.file = file.toAbsolutePath();
+        Files.createDirectories(this.file.getParent());
+        if (Files.exists(this.file)) {
+            try (Reader r = Files.newBufferedReader(this.file, StandardCharsets.UTF_8)) {
+                state = gson.fromJson(r, State.class);
+                if (state == null || state.mailboxes == null || state.sendReceipts == null)
+                    throw new IOException("Archivio vuoto o non valido");
+            } catch (JsonParseException e) { throw new IOException("Archivio JSON non valido", e); }
+        } else {
+            state = new State();
+            for (String account : accounts) state.mailboxes.put(account, new Mailbox());
+            persist(state);
+        }
+    }
+    private void persist(State candidate) throws IOException {
+        Path temp = Files.createTempFile(file.getParent(), "mail-state-", ".tmp");
+        try {
+            try (Writer out = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
+                gson.toJson(candidate, out);
+            }
+            // Non sostituire lo stato in memoria se non è possibile salvare atomicamente.
+            Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally { Files.deleteIfExists(temp); }
+    }
+    private State copy() { return gson.fromJson(gson.toJson(state), State.class); }
+    private static String fingerprint(Request r) {
+        try {
+            byte[] data = new Gson().toJson(Arrays.asList(r.account(), r.recipients(),
+                    r.subject(), r.body())).getBytes(StandardCharsets.UTF_8);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+        } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+    public synchronized Response execute(Request r) throws IOException {
+        if (r == null || r.operation() == null) return Response.error("INVALID_REQUEST", "Richiesta non valida");
+        if (r.account() == null || !state.mailboxes.containsKey(r.account()))
+            return Response.error("UNKNOWN_ACCOUNT", "Account inesistente");
+        return switch (r.operation()) {
+            case "AUTH" -> Response.success("Accesso consentito");
+            case "FETCH_NEW" -> fetch(r);
+            case "SEND" -> send(r);
+            case "DELETE" -> delete(r);
+            default -> Response.error("UNKNOWN_OPERATION", "Operazione sconosciuta");
+        };
+    }
+    private Response fetch(Request r) {
+        long cursor;
+        try { cursor = r.cursor() == null || r.cursor().isEmpty() ? 0 : Long.parseLong(r.cursor()); }
+        catch (NumberFormatException e) { return Response.error("INVALID_CURSOR", "Cursore non valido"); }
+        Mailbox box = state.mailboxes.get(r.account());
+        if (cursor < 0 || cursor >= box.nextSequence)
+            return Response.error("INVALID_CURSOR", "Cursore fuori intervallo");
+        int limit = Math.max(1, Math.min(r.limit(), 100));
+        List<Email> result = new ArrayList<>();
+        long next = cursor; boolean more = false;
+        for (Delivery d : box.deliveries) {
+            if (d.sequence <= cursor) continue;
+            if (result.size() == limit) { more = true; break; }
+            result.add(d.email); next = d.sequence;
+        }
+        return new Response(true, "OK", "", result, Long.toString(next), more);
+    }
+    private Response send(Request r) throws IOException {
+        if (r.recipients() == null || r.recipients().isEmpty() || r.recipients().size() > 100 ||
+                r.requestId() == null || r.requestId().isBlank() || r.requestId().length() > 100 ||
+                r.subject() == null || r.body() == null)
+            return Response.error("INVALID_REQUEST", "Messaggio incompleto o troppi destinatari");
+        LinkedHashSet<String> recipients = new LinkedHashSet<>(r.recipients());
+        for (String recipient : recipients)
+            if (recipient == null || !state.mailboxes.containsKey(recipient))
+                return Response.error("UNKNOWN_RECIPIENT", "Destinatario inesistente: " + recipient);
+        String key = r.account() + "\n" + r.requestId();
+        String hash = fingerprint(r);
+        SendReceipt existing = state.sendReceipts.get(key);
+        if (existing != null) return existing.fingerprint.equals(hash)
+                ? Response.success("Messaggio già consegnato")
+                : Response.error("REQUEST_ID_CONFLICT", "Identificativo di invio già utilizzato");
+        State updated = copy();
+        Email email = new Email(UUID.randomUUID().toString(), r.account(), List.copyOf(recipients),
+                r.subject(), r.body(), Instant.now().toString());
+        for (String recipient : recipients) {
+            Mailbox box = updated.mailboxes.get(recipient);
+            box.deliveries.add(new Delivery(box.nextSequence++, email));
+        }
+        updated.sendReceipts.put(key, new SendReceipt(hash));
+        persist(updated); state = updated;
+        return Response.success("Messaggio consegnato");
+    }
+    private Response delete(Request r) throws IOException {
+        if (r.emailId() == null || r.emailId().isBlank())
+            return Response.error("INVALID_REQUEST", "ID messaggio mancante");
+        State updated = copy();
+        updated.mailboxes.get(r.account()).deliveries.removeIf(d -> d.email.id().equals(r.emailId()));
+        persist(updated); state = updated;
+        return Response.success("Messaggio eliminato o già assente");
+    }
+}
