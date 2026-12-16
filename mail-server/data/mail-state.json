@@ -1,0 +1,52 @@
+{
+  "mailboxes": {
+    "alice@example.com": {
+      "nextSequence": 2,
+      "deliveries": [
+        {
+          "sequence": 1,
+          "email": {
+            "id": "a9b7df28-a686-4d40-8b77-a3c6cc1b28fc",
+            "sender": "carol@example.com",
+            "recipients": [
+              "alice@example.com"
+            ],
+            "subject": "Prova Mail",
+            "body": "Prova Mail",
+            "sentAt": "2026-12-16T04:16:57.808139800Z"
+          }
+        }
+      ]
+    },
+    "bob@example.com": {
+      "nextSequence": 1,
+      "deliveries": []
+    },
+    "carol@example.com": {
+      "nextSequence": 2,
+      "deliveries": [
+        {
+          "sequence": 1,
+          "email": {
+            "id": "504ffb14-2b1e-4814-b772-c53f8598344b",
+            "sender": "bob@example.com",
+            "recipients": [
+              "carol@example.com"
+            ],
+            "subject": "Prova",
+            "body": "Prova",
+            "sentAt": "2026-12-16T04:04:20.806843100Z"
+          }
+        }
+      ]
+    }
+  },
+  "sendReceipts": {
+    "bob@example.com\n053236a8-8fd4-4148-843e-611dd651f80a": {
+      "fingerprint": "5ab3718f0f0e9dccb80b5e226e4b5a6100dc90515944a85bf94ebccf8fd873d9"
+    },
+    "carol@example.com\n781d0bd8-7f1e-411f-aa28-3270e8c27541": {
+      "fingerprint": "8add179928450a55cad874d988c019dc176393cfca92d104c3ab9e966f17e37f"
+    }
+  }
+}
