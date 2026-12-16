@@ -7,7 +7,7 @@ if "%HOST%"=="" set HOST=127.0.0.1
 set PORT=%MAIL_PORT%
 if "%PORT%"=="" set PORT=4445
 
-set JAR=target\mail-client-1.0.jar
+set JAR=target\mail-client-1.0-SNAPSHOT.jar
 set DEPS=target\dependency\*
 
 if not exist "%JAR%" (
@@ -16,8 +16,8 @@ if not exist "%JAR%" (
 )
 
 echo Avvio tre client verso %HOST%:%PORT% ...
-start "" java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.universita.maillab.client.ClientApplication
-start "" java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.universita.maillab.client.ClientApplication
-start "" java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.universita.maillab.client.ClientApplication
+start "" cmd /k java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.project.mailclient.ClientApplication
+start "" java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.project.mailclient.ClientApplication
+start "" java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.project.mailclient.ClientApplication
 
 endlocal

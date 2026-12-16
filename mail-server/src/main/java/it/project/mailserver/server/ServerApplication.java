@@ -10,7 +10,7 @@ public final class ServerApplication extends Application {
     private ServerController controller;
     @Override public void start(Stage stage) throws Exception {
         FXMLLoader loader = new FXMLLoader(ServerApplication.class.getResource(
-                "/it/universita/maillab/server/server-view.fxml"));
+                "/server/server-view.fxml"));
         Scene scene = new Scene(loader.load());
         controller = loader.getController();
         stage.setTitle("Mail Server"); stage.setScene(scene); stage.show();
