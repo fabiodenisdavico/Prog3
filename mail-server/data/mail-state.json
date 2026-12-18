@@ -1,7 +1,7 @@
 {
   "mailboxes": {
     "alice@example.com": {
-      "nextSequence": 2,
+      "nextSequence": 3,
       "deliveries": [
         {
           "sequence": 1,
@@ -15,15 +15,43 @@
             "body": "Prova Mail",
             "sentAt": "2026-12-16T04:16:57.808139800Z"
           }
+        },
+        {
+          "sequence": 2,
+          "email": {
+            "id": "7c8f3854-29f1-4c56-8760-23b0b581b578",
+            "sender": "carol@example.com",
+            "recipients": [
+              "alice@example.com"
+            ],
+            "subject": "Re: test",
+            "body": "\nwe come va?\n--- Messaggio originale ---\nDa: alice@example.com\nA: carol@example.com\nData: 2026-12-17T23:51:33.256398400Z\nOggetto: test\n\ntest",
+            "sentAt": "2026-12-17T23:52:02.025472500Z"
+          }
         }
       ]
     },
     "bob@example.com": {
-      "nextSequence": 1,
-      "deliveries": []
+      "nextSequence": 2,
+      "deliveries": [
+        {
+          "sequence": 1,
+          "email": {
+            "id": "fbe65d91-4e2a-4923-8f42-6594a162d82b",
+            "sender": "alice@example.com",
+            "recipients": [
+              "carol@example.com",
+              "bob@example.com"
+            ],
+            "subject": "Re: test",
+            "body": "penso vada bene\n\n--- Messaggio originale ---\nDa: carol@example.com\nA: alice@example.com\nData: 2026-12-17T23:52:02.025472500Z\nOggetto: Re: test\n\n\nwe come va?\n--- Messaggio originale ---\nDa: alice@example.com\nA: carol@example.com\nData: 2026-12-17T23:51:33.256398400Z\nOggetto: test\n\ntest",
+            "sentAt": "2026-12-17T23:52:32.125014700Z"
+          }
+        }
+      ]
     },
     "carol@example.com": {
-      "nextSequence": 2,
+      "nextSequence": 4,
       "deliveries": [
         {
           "sequence": 1,
@@ -37,6 +65,33 @@
             "body": "Prova",
             "sentAt": "2026-12-16T04:04:20.806843100Z"
           }
+        },
+        {
+          "sequence": 2,
+          "email": {
+            "id": "6e517ca9-7353-47fd-9391-0f1737f093df",
+            "sender": "alice@example.com",
+            "recipients": [
+              "carol@example.com"
+            ],
+            "subject": "test",
+            "body": "test",
+            "sentAt": "2026-12-17T23:51:33.256398400Z"
+          }
+        },
+        {
+          "sequence": 3,
+          "email": {
+            "id": "fbe65d91-4e2a-4923-8f42-6594a162d82b",
+            "sender": "alice@example.com",
+            "recipients": [
+              "carol@example.com",
+              "bob@example.com"
+            ],
+            "subject": "Re: test",
+            "body": "penso vada bene\n\n--- Messaggio originale ---\nDa: carol@example.com\nA: alice@example.com\nData: 2026-12-17T23:52:02.025472500Z\nOggetto: Re: test\n\n\nwe come va?\n--- Messaggio originale ---\nDa: alice@example.com\nA: carol@example.com\nData: 2026-12-17T23:51:33.256398400Z\nOggetto: test\n\ntest",
+            "sentAt": "2026-12-17T23:52:32.125014700Z"
+          }
         }
       ]
     }
@@ -47,6 +102,15 @@
     },
     "carol@example.com\n781d0bd8-7f1e-411f-aa28-3270e8c27541": {
       "fingerprint": "8add179928450a55cad874d988c019dc176393cfca92d104c3ab9e966f17e37f"
+    },
+    "alice@example.com\ne5791ffd-d16b-4185-a059-4ffec5ab77a9": {
+      "fingerprint": "9aa4c353b67a84fe1c1c10f833b2a4a0e2baed675c385989167a477507829c75"
+    },
+    "carol@example.com\n4fc9645f-e832-4c57-8cfd-57e9ec5f3362": {
+      "fingerprint": "bb7bc7fd493805c1c2551d24c97889a39cf1e0961143c499a684192c3a8020d9"
+    },
+    "alice@example.com\n8118952a-058f-4657-94a0-c3325bbc9ca2": {
+      "fingerprint": "6d74938db42c2825d46c571f4614433e49e017cbfc7134fa594742c0e960254a"
     }
   }
 }
