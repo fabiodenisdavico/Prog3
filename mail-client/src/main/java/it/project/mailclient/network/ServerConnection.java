@@ -20,20 +20,25 @@ public final class ServerConnection {
     private final int port;
     private final Gson gson = new Gson();
     public ServerConnection(String host, int port) { this.host = host; this.port = port; }
+
     public Response execute(Request request) throws IOException, RemoteException {
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(host, port), 3000);
             socket.setSoTimeout(5000);
+
             try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(
                     socket.getOutputStream(), StandardCharsets.UTF_8));
                  BufferedReader reader = new BufferedReader(new InputStreamReader(
-                         socket.getInputStream(), StandardCharsets.UTF_8))) {
+                         socket.getInputStream(), StandardCharsets.UTF_8)))
+            {
                 writer.write(gson.toJson(request)); writer.newLine(); writer.flush();
                 String line = reader.readLine();
                 if (line == null) throw new IOException("Il server ha chiuso la connessione.");
+
                 Response response;
                 try { response = gson.fromJson(line, Response.class); }
                 catch (JsonParseException e) { throw new IOException("Risposta JSON non valida.", e); }
+
                 if (response == null) throw new IOException("Risposta vuota.");
                 if (!response.ok()) throw new RemoteException(
                         Objects.requireNonNullElse(response.message(), response.code()));

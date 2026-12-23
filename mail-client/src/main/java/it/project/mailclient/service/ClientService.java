@@ -46,6 +46,7 @@ public final class ClientService implements AutoCloseable {
     public void login(String account, Runnable success, Runnable finish) {
         perform(request("AUTH", account, null, null, null, null, null, null), r -> {
             model.login(account); success.run();
+            //ogni 3 secondi dall'ultima sincronizzazione ne avvia una nuova
             pollTask = polling.scheduleWithFixedDelay(this::sync, 0, 3, TimeUnit.SECONDS);
         }, finish);
     }
@@ -65,6 +66,7 @@ public final class ClientService implements AutoCloseable {
         fx(() -> snapshot.complete(new String[]{model.account(), model.cursor()}));
         try {
             String[] state = snapshot.get(6, TimeUnit.SECONDS);
+            //richiede nuove email tramite "FETCH_NEW"
             Response response = connection.execute(request("FETCH_NEW", state[0], state[1],
                     null, null, null, null, null));
             if (response.emails() == null || response.nextCursor() == null)

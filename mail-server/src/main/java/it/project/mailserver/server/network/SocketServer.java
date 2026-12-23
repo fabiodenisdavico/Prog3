@@ -18,6 +18,7 @@ public final class SocketServer implements AutoCloseable {
     private volatile boolean running;
     private ServerSocket listener;
     private Thread acceptThread;
+
     public SocketServer(MailStore store, Consumer<String> log) { this.store = store; this.log = log; }
     public void start(String host, int port) throws IOException {
         listener = new ServerSocket();
@@ -39,7 +40,8 @@ public final class SocketServer implements AutoCloseable {
     private void handle(Socket socket) {
         String peer = socket.getRemoteSocketAddress().toString();
         log.accept("Connessione aperta: " + peer);
-        try (socket) {
+        try (socket)
+        {
             socket.setSoTimeout(5000);
             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
             BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
@@ -50,13 +52,32 @@ public final class SocketServer implements AutoCloseable {
                 if (line == null) throw new IOException("Richiesta vuota");
                 request = gson.fromJson(line, Request.class);
                 response = store.execute(request);
-            } catch (JsonParseException e) { response = Response.error("INVALID_JSON", "JSON non valido"); }
-            catch (IOException e) { response = Response.error("SERVER_ERROR", "Errore di lettura o salvataggio"); log.accept("Errore: " + e.getMessage()); }
+            }
+            catch (JsonParseException e){ response = Response.error("INVALID_JSON", "JSON non valido");}
+            catch (IOException e) { response = Response.error("SERVER_ERROR", "Errore di lettura o salvataggio"); log.accept("Errore: " + e.getMessage());}
             if (request != null && ("SEND".equals(request.operation()) || !response.ok()))
-                log.accept(request.operation() + " account=" + request.account() + " esito=" + response.code() + " " + response.message());
-            out.write(gson.toJson(response)); out.newLine(); out.flush();
-        } catch (IOException e) { log.accept("Errore connessione " + peer + ": " + e.getMessage()); }
-        finally { log.accept("Connessione chiusa: " + peer); }
+                log.accept(request.operation() + " account: " + request.account() + " esito: " + response.code() + " " + response.message());
+
+            out.write(gson.toJson(response));
+            out.newLine();
+            out.flush();
+
+            // Per generare il log di invio delle e-mail
+            if (request != null && "FETCH_NEW".equals(request.operation())
+                    && response.ok()
+                    && response.emails() != null
+                    && !response.emails().isEmpty()) {
+
+                log.accept("FETCH_NEW account: " + request.account()
+                        + " nuove email: " + response.emails().size());
+            }
+        }
+        catch (IOException e)
+        {
+            log.accept("Errore connessione " + peer + ": " + e.getMessage());
+        }
+        finally { log.accept("Connessione chiusa: " + peer);
+        }
     }
     private static String readLineLimited(Reader in, int max) throws IOException {
         StringBuilder b = new StringBuilder();
