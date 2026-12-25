@@ -9,6 +9,7 @@ public final class ServerModels {
                           String requestId, int limit) {}
     public record Email(String id, String sender, List<String> recipients,
                         String subject, String body, String sentAt) {}
+
     public record Response(boolean ok, String code, String message, List<Email> emails,
                            String nextCursor, boolean hasMore) {
         public static Response success(String message) {
@@ -18,21 +19,21 @@ public final class ServerModels {
             return new Response(false, code, message, null, null, false);
         }
     }
-    public static final class Delivery {
-        public long sequence;
-        public Email email;
-        public Delivery(long sequence, Email email) { this.sequence = sequence; this.email = email; }
-    }
+
     public static final class Mailbox {
-        public long nextSequence = 1;
-        public List<Delivery> deliveries = new ArrayList<>();
+        public long nextSequence = 1; // id che viene usato per l'assegnazione alle mail dei campi mappe sottostanti
+        public Map<String, Long> unreadIds = new LinkedHashMap<>(); // id delle mail ricevute ma non lette
+        public Map<String, Long> readIds = new LinkedHashMap<>(); // id delle mail già lette
     }
+
     public static final class SendReceipt {
         public String fingerprint;
         public SendReceipt(String fingerprint) { this.fingerprint = fingerprint; }
     }
+
     public static final class State {
-        public Map<String, Mailbox> mailboxes = new LinkedHashMap<>();
-        public Map<String, SendReceipt> sendReceipts = new HashMap<>();
+        public Map<String, Email> emails = new LinkedHashMap<>(); // archivio centrale di tutte le mail
+        public Map<String, Mailbox> mailboxes = new LinkedHashMap<>(); // mailbox degli utenti
+        public Map<String, SendReceipt> sendReceipts = new HashMap<>(); // richieste già elaborate per evitare doppioni
     }
 }
