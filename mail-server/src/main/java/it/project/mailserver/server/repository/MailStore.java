@@ -18,16 +18,29 @@ public final class MailStore {
     public MailStore(Path file, List<String> accounts) throws IOException {
         this.file = file.toAbsolutePath();
         Files.createDirectories(this.file.getParent());
+
         if (Files.exists(this.file)) {
             try (Reader r = Files.newBufferedReader(this.file, StandardCharsets.UTF_8)) {
                 state = gson.fromJson(r, State.class);
-                if (state == null || state.mailboxes == null || state.sendReceipts == null)
+
+                // controllo se i vari archivi sono vuoti
+                if (state == null ||
+                        state.emails == null ||
+                        state.mailboxes == null ||
+                        state.sendReceipts == null) {
                     throw new IOException("Archivio vuoto o non valido");
-            } catch (JsonParseException e) { throw new IOException("Archivio JSON non valido", e); }
-        } else {
-            state = new State();
-            for (String account : accounts) state.mailboxes.put(account, new Mailbox());
-            persist(state);
+                }
+
+                // controllo che le due mappe siano presenti per ogni mailbox
+                for (Mailbox box : state.mailboxes.values()) {
+                    if (box == null || box.unreadIds == null || box.readIds == null) {
+                        throw new IOException("Mailbox non valida");
+                    }
+                }
+
+            } catch (JsonParseException e) {
+                throw new IOException("Archivio JSON non valido", e);
+            }
         }
     }
     private void persist(State candidate) throws IOException {
@@ -48,6 +61,7 @@ public final class MailStore {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
         } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
+
     public synchronized Response execute(Request r) throws IOException {
         if (r == null || r.operation() == null) return Response.error("INVALID_REQUEST", "Richiesta non valida");
         if (r.account() == null || !state.mailboxes.containsKey(r.account()))
@@ -61,22 +75,67 @@ public final class MailStore {
         };
     }
     private Response fetch(Request r) {
+
         long cursor;
-        try { cursor = r.cursor() == null || r.cursor().isEmpty() ? 0 : Long.parseLong(r.cursor()); }
-        catch (NumberFormatException e) { return Response.error("INVALID_CURSOR", "Cursore non valido"); }
+        try {
+            cursor = r.cursor() == null || r.cursor().isEmpty()
+                    ? 0
+                    : Long.parseLong(r.cursor());
+
+        } catch (NumberFormatException e) {
+            return Response.error("INVALID_CURSOR", "Cursore non valido");
+        }
+
         Mailbox box = state.mailboxes.get(r.account());
+
         if (cursor < 0 || cursor >= box.nextSequence)
             return Response.error("INVALID_CURSOR", "Cursore fuori intervallo");
+
         int limit = Math.max(1, Math.min(r.limit(), 100));
+
+        // Recuperiamo gli UUID e le sequenze di entrambe le mappe
+        List<Map.Entry<String, Long>> deliveries = new ArrayList<>();
+
+        deliveries.addAll(box.unreadIds.entrySet());
+        deliveries.addAll(box.readIds.entrySet());
+
+        // Ordiniamo le email in base alla sequenza di consegna
+        deliveries.sort(Map.Entry.comparingByValue());
+
         List<Email> result = new ArrayList<>();
-        long next = cursor; boolean more = false;
-        for (Delivery d : box.deliveries) {
-            if (d.sequence <= cursor) continue;
-            if (result.size() == limit) { more = true; break; }
-            result.add(d.email); next = d.sequence;
+
+        long next = cursor;
+        boolean more = false;
+
+        for (Map.Entry<String, Long> delivery : deliveries) {
+
+            long sequence = delivery.getValue();
+
+            if (sequence <= cursor)
+                continue;
+
+            if (result.size() >= limit) {
+                more = true;
+                break;
+            }
+
+            // Recuperiamo l'oggetto Email dall'archivio centrale
+            Email email = state.emails.get(delivery.getKey());
+
+            if (email == null) {
+                return Response.error(
+                        "INCONSISTENT_STATE",
+                        "Email referenziata dalla mailbox non presente nell'archivio centrale"
+                );
+            }
+
+            result.add(email);
+            next = sequence;
         }
+
         return new Response(true, "OK", "", result, Long.toString(next), more);
     }
+
     private Response send(Request r) throws IOException {
         if (r.recipients() == null || r.recipients().isEmpty() || r.recipients().size() > 100 ||
                 r.requestId() == null || r.requestId().isBlank() || r.requestId().length() > 100 ||

@@ -21,7 +21,7 @@ public final class ServerModels {
     }
 
     public static final class Mailbox {
-        public long nextSequence = 1; // id che viene usato per l'assegnazione alle mail dei campi mappe sottostanti
+        public long nextSequence = 1; // prossimo numero progressivo che viene assegnato a una nuova email ricevuta.
         public Map<String, Long> unreadIds = new LinkedHashMap<>(); // id delle mail ricevute ma non lette
         public Map<String, Long> readIds = new LinkedHashMap<>(); // id delle mail già lette
     }
