@@ -42,6 +42,15 @@ public final class MailStore {
                 throw new IOException("Archivio JSON non valido", e);
             }
         }
+        else {
+            state = new State();
+
+            for (String account : accounts) {
+                state.mailboxes.put(account, new Mailbox());
+            }
+
+            persist(state);
+        }
     }
     private void persist(State candidate) throws IOException {
         Path temp = Files.createTempFile(file.getParent(), "mail-state-", ".tmp");
@@ -49,7 +58,7 @@ public final class MailStore {
             try (Writer out = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
                 gson.toJson(candidate, out);
             }
-            // Non sostituire lo stato in memoria se non è possibile salvare atomicamente.
+            // non sostituisce lo stato in memoria se non è possibile salvare atomicamente.
             Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally { Files.deleteIfExists(temp); }
     }
@@ -78,9 +87,13 @@ public final class MailStore {
 
         long cursor;
         try {
-            cursor = r.cursor() == null || r.cursor().isEmpty()
-                    ? 0
-                    : Long.parseLong(r.cursor());
+            String cursorValue = r.cursor();
+
+            if (cursorValue == null || cursorValue.isBlank()) {
+                cursor = 0;
+            } else {
+                cursor = Long.parseLong(cursorValue);
+            }
 
         } catch (NumberFormatException e) {
             return Response.error("INVALID_CURSOR", "Cursore non valido");
@@ -93,23 +106,23 @@ public final class MailStore {
 
         int limit = Math.max(1, Math.min(r.limit(), 100));
 
-        // Recuperiamo gli UUID e le sequenze di entrambe le mappe
-        List<Map.Entry<String, Long>> deliveries = new ArrayList<>();
+        // recupera gli UUID e le sequenze di entrambe le mappe
+        List<Map.Entry<String, Long>> emailSequences = new ArrayList<>();
 
-        deliveries.addAll(box.unreadIds.entrySet());
-        deliveries.addAll(box.readIds.entrySet());
+        emailSequences.addAll(box.unreadIds.entrySet());
+        emailSequences.addAll(box.readIds.entrySet());
 
-        // Ordiniamo le email in base alla sequenza di consegna
-        deliveries.sort(Map.Entry.comparingByValue());
+        // ordina le email in base alla sequenza di consegna
+        emailSequences.sort(Map.Entry.comparingByValue());
 
         List<Email> result = new ArrayList<>();
 
         long next = cursor;
         boolean more = false;
 
-        for (Map.Entry<String, Long> delivery : deliveries) {
+        for (Map.Entry<String, Long> emailSequence : emailSequences) {
 
-            long sequence = delivery.getValue();
+            long sequence = emailSequences.getValue();
 
             if (sequence <= cursor)
                 continue;
@@ -119,8 +132,8 @@ public final class MailStore {
                 break;
             }
 
-            // Recuperiamo l'oggetto Email dall'archivio centrale
-            Email email = state.emails.get(delivery.getKey());
+            // recupera l'oggetto Email dall'archivio centrale
+            Email email = state.emails.get(emailSequences.getKey());
 
             if (email == null) {
                 return Response.error(
@@ -151,13 +164,30 @@ public final class MailStore {
         if (existing != null) return existing.fingerprint.equals(hash)
                 ? Response.success("Messaggio già consegnato")
                 : Response.error("REQUEST_ID_CONFLICT", "Identificativo di invio già utilizzato");
+
         State updated = copy();
-        Email email = new Email(UUID.randomUUID().toString(), r.account(), List.copyOf(recipients),
-                r.subject(), r.body(), Instant.now().toString());
+
+        Email email = new Email(
+                UUID.randomUUID().toString(),
+                r.account(),
+                List.copyOf(recipients),
+                r.subject(),
+                r.body(),
+                Instant.now().toString()
+        );
+
+        // Inseriamo l'email una sola volta nell'archivio centrale
+        updated.emails.put(email.id(), email);
+
+        // Registriamo la consegna nella mailbox di ogni destinatario
         for (String recipient : recipients) {
+
             Mailbox box = updated.mailboxes.get(recipient);
-            box.deliveries.add(new Delivery(box.nextSequence++, email));
+            long sequence = box.nextSequence++;
+            box.unreadIds.put(email.id(), sequence);
         }
+
+
         updated.sendReceipts.put(key, new SendReceipt(hash));
         persist(updated); state = updated;
         return Response.success("Messaggio consegnato");
