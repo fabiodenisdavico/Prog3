@@ -122,7 +122,7 @@ public final class MailStore {
 
         for (Map.Entry<String, Long> emailSequence : emailSequences) {
 
-            long sequence = emailSequences.getValue();
+            long sequence = emailSequence.getValue();
 
             if (sequence <= cursor)
                 continue;
@@ -133,7 +133,7 @@ public final class MailStore {
             }
 
             // recupera l'oggetto Email dall'archivio centrale
-            Email email = state.emails.get(emailSequences.getKey());
+            Email email = state.emails.get(emailSequence.getKey());
 
             if (email == null) {
                 return Response.error(
@@ -193,11 +193,49 @@ public final class MailStore {
         return Response.success("Messaggio consegnato");
     }
     private Response delete(Request r) throws IOException {
-        if (r.emailId() == null || r.emailId().isBlank())
+
+        if (r.emailId() == null || r.emailId().isBlank()) {
             return Response.error("INVALID_REQUEST", "ID messaggio mancante");
+        }
+
         State updated = copy();
-        updated.mailboxes.get(r.account()).deliveries.removeIf(d -> d.email.id().equals(r.emailId()));
-        persist(updated); state = updated;
-        return Response.success("Messaggio eliminato o già assente");
+
+        Mailbox mailbox = updated.mailboxes.get(r.account());
+        String emailId = r.emailId();
+
+        // rimuovo l'UUID dalla cartella in cui è presente
+        boolean removed = mailbox.unreadIds.remove(emailId) != null;
+
+        if (!removed) {
+            removed = mailbox.readIds.remove(emailId) != null;
+        }
+
+        // Se l'email non era presente nella mailbox, non dobbiamo fare nulla
+        if (!removed) {
+            return Response.success("Messaggio eliminato o già assente");
+        }
+
+        // controllo se altri utenti possiedono ancora un riferimento all'email
+        boolean stillReferenced = false;
+
+        for (Mailbox box : updated.mailboxes.values()) {
+
+            if (box.unreadIds.containsKey(emailId) ||
+                    box.readIds.containsKey(emailId)) {
+
+                stillReferenced = true;
+                break;
+            }
+        }
+
+        // se non esistono più riferimenti, elimino l'email dall'archivio centrale
+        if (!stillReferenced) {
+            updated.emails.remove(emailId);
+        }
+
+        persist(updated);
+        state = updated;
+
+        return Response.success("Messaggio eliminato");
     }
 }

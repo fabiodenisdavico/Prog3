@@ -1,23 +1,37 @@
 @echo off
-REM Avvia tre mail client in tre JVM distinte (dopo `mvn package`).
 setlocal
 
-set HOST=%MAIL_HOST%
-if "%HOST%"=="" set HOST=127.0.0.1
-set PORT=%MAIL_PORT%
-if "%PORT%"=="" set PORT=4445
+REM Entra nella cartella del progetto client
+cd /d "%~dp0"
 
-set JAR=target\mail-client-1.0-SNAPSHOT.jar
-set DEPS=target\dependency\*
+REM Configurazione temporanea del JDK
+set "JAVA_HOME=C:\Program Files\Java\jdk-25"
+set "PATH=%JAVA_HOME%\bin;%PATH%"
 
-if not exist "%JAR%" (
-  echo Jar non trovato: esegui prima  mvn package  e controlla il nome in pom.xml
-  exit /b 1
+REM Verifica che Maven Wrapper sia presente
+if not exist "mvnw.cmd" (
+    echo ERRORE: mvnw.cmd non trovato.
+    pause
+    exit /b 1
 )
 
-echo Avvio tre client verso %HOST%:%PORT% ...
-start "" cmd /k java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.project.mailclient.ClientApplication
-start "" java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.project.mailclient.ClientApplication
-start "" java -Dmail.host=%HOST% -Dmail.port=%PORT% -cp "%JAR%;%DEPS%" it.project.mailclient.ClientApplication
+REM Compila il progetto una sola volta
+echo Compilazione del progetto...
+call mvnw.cmd -DskipTests compile
+
+if errorlevel 1 (
+    echo ERRORE durante la compilazione.
+    pause
+    exit /b 1
+)
+
+REM Avvia tre client in processi separati
+echo Avvio dei tre client...
+
+start "Mail Client 1" cmd /k "call mvnw.cmd javafx:run"
+start "Mail Client 2" cmd /k "call mvnw.cmd javafx:run"
+start "Mail Client 3" cmd /k "call mvnw.cmd javafx:run"
+
+echo I tre client sono stati avviati.
 
 endlocal
