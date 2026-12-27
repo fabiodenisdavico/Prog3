@@ -1,21 +1,51 @@
 {
-  "emails": {},
+  "emails": {
+    "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": {
+      "id": "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0",
+      "sender": "carol@example.com",
+      "recipients": [
+        "carol@example.com",
+        "alice@example.com",
+        "bob@example.com"
+      ],
+      "subject": "test permanenza dopo riavvio server",
+      "body": "test",
+      "sentAt": "2026-12-27T23:06:05.721545Z"
+    }
+  },
   "mailboxes": {
     "alice@example.com": {
-      "nextSequence": 1,
+      "nextSequence": 2,
       "unreadIds": {},
       "readIds": {}
     },
     "bob@example.com": {
-      "nextSequence": 1,
-      "unreadIds": {},
+      "nextSequence": 5,
+      "unreadIds": {
+        "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 4
+      },
       "readIds": {}
     },
     "carol@example.com": {
-      "nextSequence": 1,
-      "unreadIds": {},
+      "nextSequence": 3,
+      "unreadIds": {
+        "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 2
+      },
       "readIds": {}
     }
   },
-  "sendReceipts": {}
+  "sendReceipts": {
+    "alice@example.com\n65126275-5bb0-4498-b320-c3bd033e8fb8": {
+      "fingerprint": "611588a68ac3d5cdca482db52b53ef404a6abc05d0623da00528599a5c86961e"
+    },
+    "alice@example.com\n70a3e92b-9dce-4de6-8376-d8d4f36006c5": {
+      "fingerprint": "23d92e33f182b3102e8f7c8a9304661e7be5e9348c68cd328489db28c0d62e32"
+    },
+    "alice@example.com\n106de828-2703-47ab-a7a8-fa0b5c2205c6": {
+      "fingerprint": "4bd0f8d20b266fb833573ba2628a38f535ed310d16903a19d346476e9977be13"
+    },
+    "carol@example.com\nf0a7aa65-fbcc-4508-b281-7e1770f2a777": {
+      "fingerprint": "d10d21f000138a9e19f76e6056babe3ddec8ac0cdb8752ce9ca8d0967f208b3f"
+    }
+  }
 }

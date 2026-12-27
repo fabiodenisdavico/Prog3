@@ -5,7 +5,7 @@ REM Entra nella cartella del progetto client
 cd /d "%~dp0"
 
 REM Configurazione temporanea del JDK
-set "JAVA_HOME=C:\Program Files\Java\jdk-25"
+set "JAVA_HOME=C:\Program Files\Java\jdk-27.0.1.1"
 set "PATH=%JAVA_HOME%\bin;%PATH%"
 
 REM Verifica che Maven Wrapper sia presente
@@ -28,9 +28,9 @@ if errorlevel 1 (
 REM Avvia tre client in processi separati
 echo Avvio dei tre client...
 
-start "Mail Client 1" cmd /k "call mvnw.cmd javafx:run"
-start "Mail Client 2" cmd /k "call mvnw.cmd javafx:run"
-start "Mail Client 3" cmd /k "call mvnw.cmd javafx:run"
+start "Mail Client 1" cmd /min /k "call mvnw.cmd javafx:run"
+start "Mail Client 2" cmd /min /k "call mvnw.cmd javafx:run"
+start "Mail Client 3" cmd /min /k "call mvnw.cmd javafx:run"
 
 echo I tre client sono stati avviati.
 
