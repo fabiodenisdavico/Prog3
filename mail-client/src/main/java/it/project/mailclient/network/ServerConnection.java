@@ -11,8 +11,11 @@ public final class ServerConnection {
     public record Request(String operation, String account, String cursor,
                           String emailId, List<String> recipients,
                           String subject, String body, String requestId, int limit) {}
+
     public record Response(boolean ok, String code, String message,
-                           List<Email> emails, String nextCursor, boolean hasMore) {}
+                           List<Email> emails, String nextCursor, boolean hasMore,
+                           List<String> unreadEmailIds) {}
+
     public static final class RemoteException extends Exception {
         public RemoteException(String message) { super(message); }
     }
