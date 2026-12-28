@@ -19,6 +19,8 @@ public final class MainController {
     private ClientService service;
     private String pendingRequestId;
     private String pendingPayload;
+    private final Set<String> pendingReadIds = new HashSet<>();
+
     @FXML private void initialize() {
         service = new ClientService(model, new ServerConnection(
                 System.getProperty("mail.host", "127.0.0.1"),
@@ -30,15 +32,51 @@ public final class MainController {
                     notification.setHeaderText("Nuova posta"); notification.show();
                 });
         emailList.setItems(model.emails());
+
+        // per le mail ancora da leggere
+        emailList.setCellFactory(list -> new ListCell<Email>() {
+            @Override
+            protected void updateItem(Email email, boolean empty) {
+                super.updateItem(email, empty);
+
+                if (empty || email == null) {
+                    setText(null);
+                    setGraphic(null);
+                    setStyle("");
+                } else {
+                    setText(email.toString());
+
+                    if (model.isUnread(email.id())) {
+                        setStyle("-fx-font-weight: bold;"); // mette in grassetto la mail selezionata
+                    } else {
+                        setStyle("");
+                    }
+                }
+            }
+        });
+
         accountLabel.textProperty().bind(model.accountProperty());
         connectionLabel.textProperty().bind(javafx.beans.binding.Bindings.when(
                 model.connectedProperty()).then("Connesso").otherwise("Non connesso"));
+
         emailList.getSelectionModel().selectedItemProperty().addListener((o, old, email) -> {
             detailArea.setText(email == null ? "" : "Da: " + email.sender()
                     + "\nA: " + String.join(", ", email.recipients())
                     + "\nData: " + email.sentAt() + "\nOggetto: " + email.subject()
                     + "\n\n" + email.body());
+
+            // modifica stato di lettura mail
+            if (email != null
+                    && model.isUnread(email.id())
+                    && pendingReadIds.add(email.id())) {
+
+                service.markRead(email.id(), () -> {
+                    pendingReadIds.remove(email.id());
+                    emailList.refresh();
+                });
+            }
         });
+
         show(loginPane, true); show(inboxPane, false); show(composePane, false);
     }
     private void show(Pane pane, boolean visible) {
@@ -93,6 +131,7 @@ public final class MainController {
         if (email != null) compose("", prefix(email.subject(), "Fwd:"), quote(email));
     }
     @FXML private void cancelCompose() { show(composePane, false); }
+
     @FXML private void send() {
         try {
             List<String> recipients = EmailAddressValidator.recipients(recipientsField.getText());

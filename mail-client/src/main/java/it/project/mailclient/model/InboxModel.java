@@ -31,19 +31,17 @@ public final class InboxModel {
         Set<String> pageUnreadIds = new HashSet<>(unreadEmailIds);
 
         for (Email email : incoming) {
-
             String emailId = email.id();
 
-            if (ids.add(emailId)) {
-                emails.addFirst(email);
-                count++;
-            }
-
-            // Aggiorno lo stato di lettura dell'email
             if (pageUnreadIds.contains(emailId)) {
                 unreadIds.add(emailId);
             } else {
                 unreadIds.remove(emailId);
+            }
+
+            if (ids.add(emailId)) {
+                emails.addFirst(email);
+                count++;
             }
         }
 

@@ -18,6 +18,8 @@ public final class ClientService implements AutoCloseable {
     private final IntConsumer arrival;
     private volatile boolean closed;
     private ScheduledFuture<?> pollTask;
+    private boolean initialSyncCompleted;
+
     public ClientService(InboxModel model, ServerConnection connection,
                          Consumer<String> error, IntConsumer arrival) {
         this.model = model; this.connection = connection;
@@ -30,6 +32,7 @@ public final class ClientService implements AutoCloseable {
     private void fx(Runnable action) {
         if (!closed) Platform.runLater(() -> { if (!closed) action.run(); });
     }
+
     private void perform(Request request, Consumer<Response> success, Runnable finish) {
         operations.execute(() -> {
             try {
@@ -45,51 +48,168 @@ public final class ClientService implements AutoCloseable {
     }
     public void login(String account, Runnable success, Runnable finish) {
         perform(request("AUTH", account, null, null, null, null, null, null), r -> {
-            model.login(account); success.run();
+            model.login(account);
+            initialSyncCompleted = false;
+            success.run();
             pollTask = polling.scheduleWithFixedDelay(this::sync, 0, 3, TimeUnit.SECONDS);
         }, finish);
     }
+
     public void send(List<String> recipients, String subject, String body,
                      String requestId, Runnable success, Runnable finish) {
         perform(request("SEND", model.account(), null, null, recipients, subject, body, requestId),
                 r -> success.run(), finish);
     }
+
     public void delete(String id, Runnable finish) {
         perform(request("DELETE", model.account(), null, id, null, null, null, null),
                 r -> model.remove(id), finish);
     }
+
+    // TODO da rivedere il perché e il funzionamento di questo metodo
+    //  (Stiamo serializzando due operazioni che aggiornano informazioni strettamente correlate)
+    public void markRead(String id, Runnable finish) {
+        String account = model.account();
+
+        polling.execute(() -> {
+            try {
+                connection.execute(request("MARK_READ", account, null, id,
+                        null, null, null, null));
+
+                fx(() -> {
+                    model.connectedProperty().set(true);
+                    model.markAsRead(id);
+                });
+
+            } catch (RemoteException e) {
+                fx(() -> {
+                    model.connectedProperty().set(true);
+                    error.accept(e.getMessage());
+                });
+
+            } catch (IOException e) {
+                fx(() -> {
+                    model.connectedProperty().set(false);
+                    error.accept("Server non raggiungibile. " + e.getMessage());
+                });
+
+            } finally {
+                fx(finish);
+            }
+        });
+    }
+
     private void sync() {
+
         if (closed) return;
-        // Leggi lo stato sul thread FX, senza condividere proprietà non thread-safe.
+
+        // leggo account e cursore sul thread JavaFX
         CompletableFuture<String[]> snapshot = new CompletableFuture<>();
-        fx(() -> snapshot.complete(new String[]{model.account(), model.cursor()}));
+
+        fx(() -> snapshot.complete(
+                new String[]{model.account(), model.cursor()}
+        ));
+
         try {
             String[] state = snapshot.get(6, TimeUnit.SECONDS);
-            Response response = connection.execute(request("FETCH_NEW", state[0], state[1],
-                    null, null, null, null, null));
-            if (response.emails() == null || response.nextCursor() == null)
-                throw new IOException("Risposta di sincronizzazione incompleta.");
-            CompletableFuture<Void> applied = new CompletableFuture<>();
-            fx(() -> {
-                try {
-                    model.connectedProperty().set(true);
-                    int count = model.merge(response.emails(), response.nextCursor());
-                    if (count > 0) arrival.accept(count);
-                    applied.complete(null);
-                } catch (Exception e) { applied.completeExceptionally(e); }
-            });
-            applied.get(6, TimeUnit.SECONDS);
+
+            String account = state[0];
+            String cursor = state[1];
+
+            // verifico se sto ancora effettuando il caricamento iniziale
+            boolean initialLoad = !initialSyncCompleted;
+
+            // recupero tutti i blocchi disponibili
+            while (!closed) {
+
+                Response response = connection.execute(
+                        request("FETCH_NEW", account, cursor,
+                                null, null, null, null, null)
+                );
+
+                // verifico che la risposta contenga tutti i dati necessari
+                if (response.emails() == null ||
+                        response.nextCursor() == null ||
+                        response.unreadEmailIds() == null) {
+
+                    throw new IOException("Risposta di sincronizzazione incompleta.");
+                }
+
+                CompletableFuture<Integer> applied = new CompletableFuture<>();
+
+                fx(() -> {
+                    try {
+                        model.connectedProperty().set(true);
+
+                        int count = model.merge(
+                                response.emails(),
+                                response.nextCursor(),
+                                response.unreadEmailIds()
+                        );
+
+                        applied.complete(count);
+
+                    } catch (Exception e) {
+                        applied.completeExceptionally(e);
+                    }
+                });
+
+                // attendo che il Model venga aggiornato sul thread JavaFX
+                int count = applied.get(6, TimeUnit.SECONDS);
+
+                // le notifiche sono attive soltanto dopo il caricamento iniziale
+                if (!initialLoad && count > 0) {
+                    fx(() -> arrival.accept(count));
+                }
+
+                // se non ci sono altri blocchi, la sincronizzazione è terminata
+                if (!response.hasMore()) {
+                    break;
+                }
+
+                // controllo che il cursore sia effettivamente avanzato
+                if (response.nextCursor().equals(cursor)) {
+                    throw new IOException(
+                            "Sincronizzazione interrotta: il cursore non avanza."
+                    );
+                }
+
+                // preparo la richiesta successiva
+                cursor = response.nextCursor();
+            }
+
+            // il caricamento iniziale è terminato correttamente
+            if (initialLoad) {
+                initialSyncCompleted = true;
+            }
+
         } catch (RemoteException e) {
-            fx(() -> { model.connectedProperty().set(true); error.accept(e.getMessage()); });
-        } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        catch (Exception e) {
+
+            fx(() -> {
+                model.connectedProperty().set(true);
+                error.accept(e.getMessage());
+            });
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
+
+        } catch (Exception e) {
+
             fx(() -> {
                 boolean wasConnected = model.connectedProperty().get();
+
                 model.connectedProperty().set(false);
-                if (wasConnected) error.accept("Connessione persa. Riconnessione automatica in corso.");
+
+                if (wasConnected) {
+                    error.accept(
+                            "Connessione persa. Riconnessione automatica in corso."
+                    );
+                }
             });
         }
     }
+
     @Override public void close() {
         closed = true;
         if (pollTask != null) pollTask.cancel(true);

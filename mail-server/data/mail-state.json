@@ -42,31 +42,48 @@
       "subject": "test ricezione offline",
       "body": "",
       "sentAt": "2026-12-27T23:59:58.123191600Z"
+    },
+    "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": {
+      "id": "6dcc6987-b5cb-450d-abcd-62ae0ed03f15",
+      "sender": "alice@example.com",
+      "recipients": [
+        "bob@example.com",
+        "alice@example.com",
+        "carol@example.com"
+      ],
+      "subject": "test ricezione mail",
+      "body": "test",
+      "sentAt": "2026-12-28T02:11:07.965516300Z"
     }
   },
   "mailboxes": {
     "alice@example.com": {
-      "nextSequence": 2,
+      "nextSequence": 3,
       "unreadIds": {},
-      "readIds": {}
+      "readIds": {
+        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 2
+      }
     },
     "bob@example.com": {
-      "nextSequence": 8,
-      "unreadIds": {
-        "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 4,
-        "d9675647-41fe-4fbc-b1c8-0057e5601f22": 5,
+      "nextSequence": 9,
+      "unreadIds": {},
+      "readIds": {
+        "bd43d899-bb4f-4713-b22d-25ce1d6d581a": 7,
         "5173e609-5575-463d-bb40-0e7f2963020e": 6,
-        "bd43d899-bb4f-4713-b22d-25ce1d6d581a": 7
-      },
-      "readIds": {}
+        "d9675647-41fe-4fbc-b1c8-0057e5601f22": 5,
+        "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 4,
+        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 8
+      }
     },
     "carol@example.com": {
-      "nextSequence": 4,
+      "nextSequence": 5,
       "unreadIds": {
+        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 4
+      },
+      "readIds": {
         "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 2,
         "5173e609-5575-463d-bb40-0e7f2963020e": 3
-      },
-      "readIds": {}
+      }
     }
   },
   "sendReceipts": {
@@ -90,6 +107,9 @@
     },
     "alice@example.com\n325134a8-9def-4a5e-a32f-5041a0eddc03": {
       "fingerprint": "819a3262fefadcb802de8a8ad8146dca91a5a6f6383319b93a686687aa6bab65"
+    },
+    "alice@example.com\n1788cd77-736c-4a7b-98b0-86e5c0b91576": {
+      "fingerprint": "5b74743f9bb058b2650f05abd14fd8106dc73342af61afae11b889a013899331"
     }
   }
 }

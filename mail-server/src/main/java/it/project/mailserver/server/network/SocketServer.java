@@ -57,8 +57,16 @@ public final class SocketServer implements AutoCloseable {
             }
             catch (IOException e) { response = Response.error("SERVER_ERROR", "Errore di lettura o salvataggio"); log.accept("Errore: " + e.getMessage()); }
 
-            if (request != null && ("SEND".equals(request.operation()) || !response.ok()))
-                log.accept(request.operation() + " account=" + request.account() + " esito=" + response.code() + " " + response.message());
+            if (request != null &&
+                    ("SEND".equals(request.operation())
+                            || "MARK_READ".equals(request.operation())
+                            || !response.ok())) {
+
+                log.accept(request.operation()
+                        + " account=" + request.account()
+                        + " esito=" + response.code()
+                        + " " + response.message());
+            }
 
             out.write(gson.toJson(response));
             out.newLine();
@@ -72,7 +80,7 @@ public final class SocketServer implements AutoCloseable {
                     && !response.emails().isEmpty()) {
 
                 log.accept("FETCH_NEW account=" + request.account()
-                        + " nuove email=" + response.emails().size());
+                        + " email restituite=" + response.emails().size());
             }
 
         } catch (IOException e) { log.accept("Errore connessione " + peer + ": " + e.getMessage()); }
