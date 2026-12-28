@@ -19,6 +19,7 @@ public final class SocketServer implements AutoCloseable {
     private ServerSocket listener;
     private Thread acceptThread;
     public SocketServer(MailStore store, Consumer<String> log) { this.store = store; this.log = log; }
+
     public void start(String host, int port) throws IOException {
         listener = new ServerSocket();
         listener.bind(new InetSocketAddress(host, port));
@@ -50,11 +51,30 @@ public final class SocketServer implements AutoCloseable {
                 if (line == null) throw new IOException("Richiesta vuota");
                 request = gson.fromJson(line, Request.class);
                 response = store.execute(request);
-            } catch (JsonParseException e) { response = Response.error("INVALID_JSON", "JSON non valido"); }
+            } catch (JsonParseException e) {
+                response = Response.error("INVALID_JSON", "JSON non valido");
+                log.accept("Errore: JSON non valido ricevuto da " + peer);
+            }
             catch (IOException e) { response = Response.error("SERVER_ERROR", "Errore di lettura o salvataggio"); log.accept("Errore: " + e.getMessage()); }
+
             if (request != null && ("SEND".equals(request.operation()) || !response.ok()))
                 log.accept(request.operation() + " account=" + request.account() + " esito=" + response.code() + " " + response.message());
-            out.write(gson.toJson(response)); out.newLine(); out.flush();
+
+            out.write(gson.toJson(response));
+            out.newLine();
+            out.flush();
+
+            // Log delle email ricevute dai client
+            if (request != null
+                    && "FETCH_NEW".equals(request.operation())
+                    && response.ok()
+                    && response.emails() != null
+                    && !response.emails().isEmpty()) {
+
+                log.accept("FETCH_NEW account=" + request.account()
+                        + " nuove email=" + response.emails().size());
+            }
+
         } catch (IOException e) { log.accept("Errore connessione " + peer + ": " + e.getMessage()); }
         finally { log.accept("Connessione chiusa: " + peer); }
     }

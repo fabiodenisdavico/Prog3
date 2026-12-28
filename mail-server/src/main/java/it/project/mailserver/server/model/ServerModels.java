@@ -11,12 +11,12 @@ public final class ServerModels {
                         String subject, String body, String sentAt) {}
 
     public record Response(boolean ok, String code, String message, List<Email> emails,
-                           String nextCursor, boolean hasMore) {
+                           String nextCursor, boolean hasMore, List<String> unreadEmailIds) {
         public static Response success(String message) {
-            return new Response(true, "OK", message, null, null, false);
+            return new Response(true, "OK", message, null, null, false, null);
         }
         public static Response error(String code, String message) {
-            return new Response(false, code, message, null, null, false);
+            return new Response(false, code, message, null, null, false, null);
         }
     }
 

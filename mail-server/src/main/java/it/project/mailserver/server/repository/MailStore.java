@@ -80,6 +80,7 @@ public final class MailStore {
             case "FETCH_NEW" -> fetch(r);
             case "SEND" -> send(r);
             case "DELETE" -> delete(r);
+            case "MARK_READ" -> markRead(r);
             default -> Response.error("UNKNOWN_OPERATION", "Operazione sconosciuta");
         };
     }
@@ -116,6 +117,7 @@ public final class MailStore {
         emailSequences.sort(Map.Entry.comparingByValue());
 
         List<Email> result = new ArrayList<>();
+        List<String> unreadEmailIds = new ArrayList<>();
 
         long next = cursor;
         boolean more = false;
@@ -132,7 +134,7 @@ public final class MailStore {
                 break;
             }
 
-            // recupera l'oggetto Email dall'archivio centrale
+            // recupero l'oggetto Email dall'archivio centrale
             Email email = state.emails.get(emailSequence.getKey());
 
             if (email == null) {
@@ -143,10 +145,16 @@ public final class MailStore {
             }
 
             result.add(email);
+
+            // se l'email appartiene a unreadIds, recupero il suo UUID
+            if (box.unreadIds.containsKey(emailSequence.getKey())) {
+                unreadEmailIds.add(emailSequence.getKey());
+            }
+
             next = sequence;
         }
 
-        return new Response(true, "OK", "", result, Long.toString(next), more);
+        return new Response(true, "OK", "", result, Long.toString(next), more, unreadEmailIds);
     }
 
     private Response send(Request r) throws IOException {
@@ -237,5 +245,44 @@ public final class MailStore {
         state = updated;
 
         return Response.success("Messaggio eliminato");
+    }
+
+    private Response markRead(Request r) throws IOException {
+
+        if (r.emailId() == null || r.emailId().isBlank()) {
+            return Response.error("INVALID_REQUEST", "ID messaggio mancante");
+        }
+
+        State updated = copy();
+
+        Mailbox mailbox = updated.mailboxes.get(r.account());
+        String emailId = r.emailId();
+
+        // controllo se l'email è già stata letta
+        if (mailbox.readIds.containsKey(emailId)) {
+            return Response.success("Messaggio già letto");
+        }
+
+        // recupero la sequenza dell'email da unreadIds
+        Long sequence = mailbox.unreadIds.get(emailId);
+
+        // se non è presente, l'email non appartiene alla casella unreadIds dell'utente
+        if (sequence == null) {
+            return Response.error("EMAIL_NOT_FOUND", "Messaggio non presente nella casella");
+        }
+
+        // verifico che l'email esista nell'archivio centrale
+        if (!updated.emails.containsKey(emailId)) {
+            return Response.error("INCONSISTENT_STATE", "Email non presente nell'archivio centrale");
+        }
+
+        // sposto l'UUID da unreadIds a readIds
+        mailbox.unreadIds.remove(emailId);
+        mailbox.readIds.put(emailId, sequence);
+
+        persist(updated);
+        state = updated;
+
+        return Response.success("Messaggio contrassegnato come letto");
     }
 }

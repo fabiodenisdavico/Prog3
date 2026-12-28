@@ -4,6 +4,36 @@
 <?import javafx.geometry.Insets?>
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1" fx:controller="it.project.mailserver.server.controller.ServerController" prefWidth="850" prefHeight="550">
     <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
-    <top><VBox spacing="8"><Label text="Mail Server — eventi"/><Label fx:id="statusLabel" text="Avvio..."/><Separator/></VBox></top>
+    <top>
+        <VBox spacing="8">
+            <Label text="Mail Server — eventi"/>
+            <Label fx:id="statusLabel" text="Avvio..."/>
+
+            <HBox spacing="15">
+                <CheckBox fx:id="showConnectionLogsCheckBox"
+                          text="Mostra log connessioni"
+                          selected="true"
+                          onAction="#applyLogFilter"/>
+
+                <CheckBox fx:id="showMailSentCheckBox"
+                          text="Mostra log invii"
+                          selected="true"
+                          onAction="#applyLogFilter"/>
+
+                <CheckBox fx:id="showMailReceivedCheckBox"
+                          text="Mostra log ricezioni"
+                          selected="true"
+                          onAction="#applyLogFilter"/>
+
+                <CheckBox fx:id="showMarkReadCheckBox"
+                          text="Mostra log di lettura"
+                          selected="true"
+                          onAction="#applyLogFilter"/>
+
+            </HBox>
+
+            <Separator/>
+        </VBox>
+    </top>
     <center><ListView fx:id="logList"/></center>
 </BorderPane>

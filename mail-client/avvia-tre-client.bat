@@ -28,9 +28,9 @@ if errorlevel 1 (
 REM Avvia tre client in processi separati
 echo Avvio dei tre client...
 
-start "Mail Client 1" cmd /min /k "call mvnw.cmd javafx:run"
-start "Mail Client 2" cmd /min /k "call mvnw.cmd javafx:run"
-start "Mail Client 3" cmd /min /k "call mvnw.cmd javafx:run"
+start "Mail Client 1" /min cmd /k "call mvnw.cmd javafx:run"
+start "Mail Client 2" /min cmd /k "call mvnw.cmd javafx:run"
+start "Mail Client 3" /min cmd /k "call mvnw.cmd javafx:run"
 
 echo I tre client sono stati avviati.
 
