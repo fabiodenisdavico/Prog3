@@ -17,14 +17,14 @@ public final class SocketServer implements AutoCloseable {
             new ArrayBlockingQueue<>(128));
     private volatile boolean running;
     private ServerSocket listener;
-    private Thread acceptThread;
+
     public SocketServer(MailStore store, Consumer<String> log) { this.store = store; this.log = log; }
 
     public void start(String host, int port) throws IOException {
         listener = new ServerSocket();
         listener.bind(new InetSocketAddress(host, port));
         running = true;
-        acceptThread = new Thread(this::acceptLoop, "mail-accept");
+        Thread acceptThread = new Thread(this::acceptLoop, "mail-accept");
         acceptThread.setDaemon(true); acceptThread.start();
         log.accept("Server avviato su " + host + ":" + port);
     }

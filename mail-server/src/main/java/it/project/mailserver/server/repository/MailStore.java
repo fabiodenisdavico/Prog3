@@ -15,7 +15,7 @@ public final class MailStore {
     private final Path file;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private State state;
-    private static final long SESSION_TIMEOUT_MILLIS = 15_000L; // per gestire l'accesso di un singolo account per volta
+    private static final long SESSION_TIMEOUT_MILLIS = 15_000L; // tempo di inattività prima che un altro client possa accedere
 
     public MailStore(Path file, List<String> accounts) throws IOException {
         this.file = file.toAbsolutePath();

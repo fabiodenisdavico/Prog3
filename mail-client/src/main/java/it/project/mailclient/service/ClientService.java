@@ -71,10 +71,7 @@ public final class ClientService implements AutoCloseable {
         String account = model.account();
 
         // Interrompo le sincronizzazioni periodiche.
-        if (pollTask != null) {
-            pollTask.cancel(false);
-            pollTask = null;
-        }
+        stopPolling();
 
         polling.execute(() -> {
             try {
