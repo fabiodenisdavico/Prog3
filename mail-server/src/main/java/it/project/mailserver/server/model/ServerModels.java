@@ -6,7 +6,7 @@ public final class ServerModels {
     private ServerModels() {}
     public record Request(String operation, String account, String cursor, String emailId,
                           List<String> recipients, String subject, String body,
-                          String requestId, int limit) {}
+                          String requestId, int limit, String clientId) {}
     public record Email(String id, String sender, List<String> recipients,
                         String subject, String body, String sentAt) {}
 
@@ -31,9 +31,20 @@ public final class ServerModels {
         public SendReceipt(String fingerprint) { this.fingerprint = fingerprint; }
     }
 
+    public static final class ActiveSession {
+        public String clientId; // identifica il client che ha effettuato il login
+        public long lastActivity; // indica quando il server ha ricevuto l'ultima richiesta da quel client
+
+        public ActiveSession(String clientId, long lastActivity) {
+            this.clientId = clientId;
+            this.lastActivity = lastActivity;
+        }
+    }
+
     public static final class State {
         public Map<String, Email> emails = new LinkedHashMap<>(); // archivio centrale di tutte le mail
         public Map<String, Mailbox> mailboxes = new LinkedHashMap<>(); // mailbox degli utenti
         public Map<String, SendReceipt> sendReceipts = new HashMap<>(); // richieste già elaborate per evitare doppioni
+        public Map<String, ActiveSession> activeSessions = new HashMap<>();
     }
 }

@@ -15,7 +15,7 @@ public final class MailStore {
     private final Path file;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private State state;
-    private final Set<String> activeAccounts = new HashSet<>(); // per gestire l'accesso di un singolo account per volta (no persistenza)
+    private static final long SESSION_TIMEOUT_MILLIS = 15_000L; // per gestire l'accesso di un singolo account per volta
 
     public MailStore(Path file, List<String> accounts) throws IOException {
         this.file = file.toAbsolutePath();
@@ -29,7 +29,8 @@ public final class MailStore {
                 if (state == null ||
                         state.emails == null ||
                         state.mailboxes == null ||
-                        state.sendReceipts == null) {
+                        state.sendReceipts == null ||
+                        state.activeSessions == null) {
                     throw new IOException("Archivio vuoto o non valido");
                 }
 
@@ -74,12 +75,29 @@ public final class MailStore {
     }
 
     public synchronized Response execute(Request r) throws IOException {
-        if (r == null || r.operation() == null) return Response.error("INVALID_REQUEST", "Richiesta non valida");
-        if (r.account() == null || !state.mailboxes.containsKey(r.account()))
+        if (r == null || r.operation() == null) {
+            return Response.error("INVALID_REQUEST", "Richiesta non valida");
+        }
+
+        if (r.account() == null || !state.mailboxes.containsKey(r.account())) {
             return Response.error("UNKNOWN_ACCOUNT", "Account inesistente");
+        }
+
+        if ("AUTH".equals(r.operation())) {
+            return authenticate(r);
+        }
+
+        if ("LOGOUT".equals(r.operation())) {
+            return logout(r);
+        }
+
+        Response sessionError = refreshSession(r);
+
+        if (sessionError != null) {
+            return sessionError;
+        }
+
         return switch (r.operation()) {
-            case "AUTH" -> authenticate(r);
-            case "LOGOUT" -> logout(r);
             case "FETCH_NEW" -> fetch(r);
             case "SEND" -> send(r);
             case "DELETE" -> delete(r);
@@ -294,21 +312,93 @@ public final class MailStore {
         return Response.success("Messaggio contrassegnato come letto");
     }
 
-    private Response authenticate(Request r) {
-        if (activeAccounts.contains(r.account())) {
+    private Response authenticate(Request r) throws IOException {
+        if (r.clientId() == null || r.clientId().isBlank()) {
+            return Response.error("INVALID_SESSION", "Identificativo client mancante");
+        }
+
+        long now = System.currentTimeMillis();
+
+        ActiveSession current = state.activeSessions.get(r.account());
+
+        if (current != null
+                && !Objects.equals(current.clientId, r.clientId())
+                && now - current.lastActivity < SESSION_TIMEOUT_MILLIS) {
+
             return Response.error(
                     "ACCOUNT_ALREADY_IN_USE",
                     "Account già connesso da un altro client"
             );
         }
 
-        activeAccounts.add(r.account());
+        State updated = copy();
+
+        updated.activeSessions.put(
+                r.account(),
+                new ActiveSession(r.clientId(), now)
+        );
+
+        persist(updated);
+        state = updated;
+
         return Response.success("Accesso consentito");
     }
 
-    private Response logout(Request r) {
-        activeAccounts.remove(r.account()); // rimuovo la mail dalla lista di client loggati
+    private Response logout(Request r) throws IOException {
+        ActiveSession current = state.activeSessions.get(r.account());
+
+        if (current == null || !Objects.equals(current.clientId, r.clientId())) {
+            return Response.error("INVALID_SESSION", "Sessione non valida");
+        }
+
+        State updated = copy();
+        updated.activeSessions.remove(r.account());
+
+        persist(updated);
+        state = updated;
+
         return Response.success("Disconnessione effettuata");
+    }
+
+    private Response refreshSession(Request r) throws IOException {
+        if (r.clientId() == null || r.clientId().isBlank()) {
+            return Response.error("INVALID_SESSION", "Identificativo client mancante");
+        }
+
+        ActiveSession current = state.activeSessions.get(r.account());
+
+        if (current == null || !Objects.equals(current.clientId, r.clientId())) {
+            return Response.error(
+                    "INVALID_SESSION",
+                    "Sessione non valida o scaduta"
+            );
+        }
+
+        long now = System.currentTimeMillis();
+
+        // controllo se sono trascorsi almeno 15 secondi dall'ultima attività.
+        if (now - current.lastActivity >= SESSION_TIMEOUT_MILLIS) {
+            State updated = copy();
+            updated.activeSessions.remove(r.account());
+
+            persist(updated);
+            state = updated;
+
+            return Response.error(
+                    "INVALID_SESSION",
+                    "Sessione scaduta. Effettuare nuovamente l'accesso."
+            );
+        }
+
+        // aggiorno l'attività della sessione ancora valida.
+        State updated = copy();
+        ActiveSession session = updated.activeSessions.get(r.account());
+        session.lastActivity = now;
+
+        persist(updated);
+        state = updated;
+
+        return null;
     }
 
 }

@@ -6,6 +6,10 @@ import it.project.mailclient.service.*;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public final class MainController {
@@ -78,7 +82,7 @@ public final class MainController {
         emailList.getSelectionModel().selectedItemProperty().addListener((o, old, email) -> {
             detailArea.setText(email == null ? "" : "Da: " + email.sender()
                     + "\nA: " + String.join(", ", email.recipients())
-                    + "\nData: " + email.sentAt() + "\nOggetto: " + email.subject()
+                    + "\nData: " + formatDate(email.sentAt()) + "\nOggetto: " + email.subject()
                     + "\n\n" + email.body());
 
             // modifica stato di lettura mail
@@ -171,7 +175,7 @@ public final class MainController {
     private String quote(Email email) {
         return "\n\n--- Messaggio originale ---\nDa: " + email.sender()
                 + "\nA: " + String.join(", ", email.recipients())
-                + "\nData: " + email.sentAt() + "\nOggetto: " + email.subject()
+                + "\nData: " + formatDate(email.sentAt()) + "\nOggetto: " + email.subject()
                 + "\n\n" + email.body();
     }
     @FXML private void reply() {
@@ -217,4 +221,10 @@ public final class MainController {
         service.delete(email.id(), () -> deleteButton.setDisable(false));
     }
     public void close() { service.close(); }
+
+    private String formatDate(String sentAt) {
+        return Instant.parse(sentAt)
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
+    }
 }

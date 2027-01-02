@@ -96,20 +96,92 @@
       "subject": "",
       "body": "",
       "sentAt": "2027-01-02T02:10:44.998855800Z"
+    },
+    "f29286cc-8207-480c-88b5-b3c0c4fe9854": {
+      "id": "f29286cc-8207-480c-88b5-b3c0c4fe9854",
+      "sender": "alice@example.com",
+      "recipients": [
+        "alice@example.com"
+      ],
+      "subject": "",
+      "body": "",
+      "sentAt": "2027-01-02T02:21:12.197657200Z"
+    },
+    "d5081e30-1d4e-438a-8d18-db6ef155694b": {
+      "id": "d5081e30-1d4e-438a-8d18-db6ef155694b",
+      "sender": "alice@example.com",
+      "recipients": [
+        "bob@example.com"
+      ],
+      "subject": "",
+      "body": "",
+      "sentAt": "2027-01-02T03:16:35.366274900Z"
+    },
+    "3abd3e47-6bf4-48c3-9d4c-eb0909345183": {
+      "id": "3abd3e47-6bf4-48c3-9d4c-eb0909345183",
+      "sender": "alice@example.com",
+      "recipients": [
+        "bob@example.com",
+        "alice@example.com"
+      ],
+      "subject": "Fwd: test ricezione mail",
+      "body": "\ntest\n--- Messaggio originale ---\nDa: alice@example.com\nA: bob@example.com, alice@example.com, carol@example.com\nData: 28/12/2026 03:11:07\nOggetto: test ricezione mail\n\ntest",
+      "sentAt": "2027-01-02T03:48:31.941412200Z"
+    },
+    "8d227e77-94f8-42bb-8c81-81a4d35f76b8": {
+      "id": "8d227e77-94f8-42bb-8c81-81a4d35f76b8",
+      "sender": "alice@example.com",
+      "recipients": [
+        "alice@example.com",
+        "bob@example.com"
+      ],
+      "subject": "Re: Fwd: test ricezione mail",
+      "body": "test\n\n--- Messaggio originale ---\nDa: alice@example.com\nA: bob@example.com, alice@example.com\nData: 02/01/2027 04:48:31\nOggetto: Fwd: test ricezione mail\n\n\ntest\n--- Messaggio originale ---\nDa: alice@example.com\nA: bob@example.com, alice@example.com, carol@example.com\nData: 28/12/2026 03:11:07\nOggetto: test ricezione mail\n\ntest",
+      "sentAt": "2027-01-02T03:48:45.043083400Z"
+    },
+    "ab8b99f4-f99b-4c4e-ab59-26a9094dd6ab": {
+      "id": "ab8b99f4-f99b-4c4e-ab59-26a9094dd6ab",
+      "sender": "bob@example.com",
+      "recipients": [
+        "alice@example.com",
+        "bob@example.com",
+        "carol@example.com"
+      ],
+      "subject": "Re: test finale",
+      "body": "ok dai, funziona\n\n--- Messaggio originale ---\nDa: alice@example.com\nA: bob@example.com, carol@example.com\nData: 02/01/2027 04:50:22\nOggetto: test finale\n\ntest finale",
+      "sentAt": "2027-01-02T03:51:20.787026200Z"
+    },
+    "2b046130-d782-4955-972a-b10e5df59bce": {
+      "id": "2b046130-d782-4955-972a-b10e5df59bce",
+      "sender": "carol@example.com",
+      "recipients": [
+        "bob@example.com"
+      ],
+      "subject": "Fwd: test finale",
+      "body": "daje\n\n--- Messaggio originale ---\nDa: alice@example.com\nA: bob@example.com, carol@example.com\nData: 02/01/2027 04:50:22\nOggetto: test finale\n\ntest finale",
+      "sentAt": "2027-01-02T03:51:33.323185200Z"
     }
   },
   "mailboxes": {
     "alice@example.com": {
-      "nextSequence": 4,
+      "nextSequence": 8,
       "unreadIds": {},
       "readIds": {
         "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 2,
-        "60db5617-7097-446c-b4ee-685aab806697": 3
+        "60db5617-7097-446c-b4ee-685aab806697": 3,
+        "f29286cc-8207-480c-88b5-b3c0c4fe9854": 4,
+        "3abd3e47-6bf4-48c3-9d4c-eb0909345183": 5,
+        "8d227e77-94f8-42bb-8c81-81a4d35f76b8": 6,
+        "ab8b99f4-f99b-4c4e-ab59-26a9094dd6ab": 7
       }
     },
     "bob@example.com": {
-      "nextSequence": 14,
-      "unreadIds": {},
+      "nextSequence": 20,
+      "unreadIds": {
+        "d5081e30-1d4e-438a-8d18-db6ef155694b": 14,
+        "3abd3e47-6bf4-48c3-9d4c-eb0909345183": 15,
+        "8d227e77-94f8-42bb-8c81-81a4d35f76b8": 16
+      },
       "readIds": {
         "bd43d899-bb4f-4713-b22d-25ce1d6d581a": 7,
         "5173e609-5575-463d-bb40-0e7f2963020e": 6,
@@ -117,17 +189,19 @@
         "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 4,
         "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 8,
         "d5678c1d-2c02-4172-b8d5-f76924d9f921": 9,
-        "b054f0a1-d0dc-4617-b66f-a5aab6098e5c": 12
+        "b054f0a1-d0dc-4617-b66f-a5aab6098e5c": 12,
+        "2b046130-d782-4955-972a-b10e5df59bce": 19
       }
     },
     "carol@example.com": {
-      "nextSequence": 8,
+      "nextSequence": 10,
       "unreadIds": {},
       "readIds": {
         "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 2,
         "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 4,
         "b054f0a1-d0dc-4617-b66f-a5aab6098e5c": 6,
-        "738017a8-215a-4e87-8f0b-324f2fa283c6": 5
+        "738017a8-215a-4e87-8f0b-324f2fa283c6": 5,
+        "ab8b99f4-f99b-4c4e-ab59-26a9094dd6ab": 9
       }
     }
   },
@@ -176,6 +250,33 @@
     },
     "bob@example.com\n4a9efa43-f4fe-493f-b3f4-2ad2161ce594": {
       "fingerprint": "e06a5fc72aa65f61b378d5d04a213db68bd43d1518fe8c02e3a2ac80cee546f3"
+    },
+    "alice@example.com\nd3f6eea1-2c4a-4ebd-9f9b-31a98ab9d11b": {
+      "fingerprint": "f66eab431a5efe6ba5aa60fbdc8f6a31caffcee28acd33bb1f856e8fdfc223a6"
+    },
+    "alice@example.com\n75041800-f44a-40b8-8699-d3ab5c6589c7": {
+      "fingerprint": "b22601ab39f160225f4a7aea6e0756f98bf0d96564f75c3ede6ee85117689352"
+    },
+    "alice@example.com\nf52ec2f1-48de-4c79-a277-0969834c4ea2": {
+      "fingerprint": "a5e23b69b00191a8afe99557a81be753a5498e63d1108e19832992b59789fb5f"
+    },
+    "alice@example.com\neffbeeca-671b-4677-9697-a5e335a57bc6": {
+      "fingerprint": "10c0706c709152bdd869b4252d50f2382f9b8d4ab67350e3150427e1b3567a2d"
+    },
+    "alice@example.com\n6e245287-cbdb-45e3-b1f2-1ab6aaa72ef8": {
+      "fingerprint": "667d17a3b6edd94075ea0069468a0f22d8919d79154f1fd5a25853f9e1230b86"
+    },
+    "bob@example.com\nace1db87-e110-4815-88fe-67e9d6610837": {
+      "fingerprint": "246e03d1178d8286972fe007c3fcbfb37fec4f25aa854dc976a19a1c343a306f"
+    },
+    "carol@example.com\n04a6f198-629a-405d-be10-fbdbef0acffd": {
+      "fingerprint": "a7ded64c676ad449bb21b267f0dc07d395eea453af6bfcc884b70e07cfeff62f"
+    }
+  },
+  "activeSessions": {
+    "bob@example.com": {
+      "clientId": "86fba405-ff9a-4256-bfa1-9a671ce8489c",
+      "lastActivity": 1798862072232
     }
   }
 }

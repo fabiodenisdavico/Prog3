@@ -12,12 +12,13 @@ import java.util.function.*;
 public final class ClientService implements AutoCloseable {
     private final InboxModel model;
     private final ServerConnection connection;
+    private final String clientId = UUID.randomUUID().toString();
     private final ExecutorService operations = Executors.newFixedThreadPool(3);
     private final ScheduledExecutorService polling = Executors.newSingleThreadScheduledExecutor();
     private final Consumer<String> error;
     private final IntConsumer arrival;
     private volatile boolean closed;
-    private ScheduledFuture<?> pollTask;
+    private volatile ScheduledFuture<?> pollTask; // riferimento viene utilizzato da più thread
     private boolean initialSyncCompleted;
 
     public ClientService(InboxModel model, ServerConnection connection,
@@ -27,10 +28,18 @@ public final class ClientService implements AutoCloseable {
     }
     private Request request(String op, String account, String cursor, String id,
                             List<String> recipients, String subject, String body, String requestId) {
-        return new Request(op, account, cursor, id, recipients, subject, body, requestId, 100);
+        return new Request(op, account, cursor, id, recipients, subject, body,
+                requestId, 100, clientId);
     }
     private void fx(Runnable action) {
         if (!closed) Platform.runLater(() -> { if (!closed) action.run(); });
+    }
+
+    private void stopPolling() {
+        if (pollTask != null) {
+            pollTask.cancel(false);
+            pollTask = null;
+        }
     }
 
     private void perform(Request request, Consumer<Response> success, Runnable finish) {
@@ -39,6 +48,9 @@ public final class ClientService implements AutoCloseable {
                 Response response = connection.execute(request);
                 fx(() -> { model.connectedProperty().set(true); success.accept(response); });
             } catch (RemoteException e) {
+                if ("INVALID_SESSION".equals(e.code())) {
+                    stopPolling();
+                }
                 fx(() -> { model.connectedProperty().set(true); error.accept(e.getMessage()); });
             } catch (IOException e) {
                 fx(() -> { model.connectedProperty().set(false);
@@ -79,6 +91,9 @@ public final class ClientService implements AutoCloseable {
                 });
 
             } catch (RemoteException e) {
+                if ("INVALID_SESSION".equals(e.code())) {
+                    stopPolling();
+                }
                 fx(() -> {
                     model.connectedProperty().set(true);
                     error.accept(e.getMessage());
@@ -122,6 +137,9 @@ public final class ClientService implements AutoCloseable {
                 });
 
             } catch (RemoteException e) {
+                if ("INVALID_SESSION".equals(e.code())) {
+                    stopPolling();
+                }
                 fx(() -> {
                     model.connectedProperty().set(true);
                     error.accept(e.getMessage());
@@ -224,7 +242,9 @@ public final class ClientService implements AutoCloseable {
             }
 
         } catch (RemoteException e) {
-
+            if ("INVALID_SESSION".equals(e.code())) {
+                stopPolling();
+            }
             fx(() -> {
                 model.connectedProperty().set(true);
                 error.accept(e.getMessage());
