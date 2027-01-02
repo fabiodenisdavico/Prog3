@@ -211,7 +211,7 @@ public final class MainController {
     @FXML private void delete() {
         Email email = selected(); if (email == null) return;
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                "Eliminare definitivamente il messaggio?", ButtonType.OK, ButtonType.CANCEL);
+                "Eliminare il messaggio dalla tua casella?", ButtonType.OK, ButtonType.CANCEL);
         if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
         deleteButton.setDisable(true);
         service.delete(email.id(), () -> deleteButton.setDisable(false));
