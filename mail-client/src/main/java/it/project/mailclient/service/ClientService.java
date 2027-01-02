@@ -107,8 +107,7 @@ public final class ClientService implements AutoCloseable {
                 r -> model.remove(id), finish);
     }
 
-    // TODO da rivedere il perché e il funzionamento di questo metodo
-    //  (Stiamo serializzando due operazioni che aggiornano informazioni strettamente correlate)
+    // serializza le operazioni che aggiornano informazioni strettamente correlate, in modo da eseguirle una per volta
     public void markRead(String id, Runnable finish) {
         String account = model.account();
 

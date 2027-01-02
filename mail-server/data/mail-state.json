@@ -75,18 +75,40 @@
       "subject": "test cancellazione solo per bob",
       "body": "test",
       "sentAt": "2027-01-02T01:40:50.292344200Z"
+    },
+    "b054f0a1-d0dc-4617-b66f-a5aab6098e5c": {
+      "id": "b054f0a1-d0dc-4617-b66f-a5aab6098e5c",
+      "sender": "bob@example.com",
+      "recipients": [
+        "carol@example.com",
+        "bob@example.com"
+      ],
+      "subject": "test",
+      "body": "test",
+      "sentAt": "2027-01-02T02:10:01.486399600Z"
+    },
+    "60db5617-7097-446c-b4ee-685aab806697": {
+      "id": "60db5617-7097-446c-b4ee-685aab806697",
+      "sender": "bob@example.com",
+      "recipients": [
+        "alice@example.com"
+      ],
+      "subject": "",
+      "body": "",
+      "sentAt": "2027-01-02T02:10:44.998855800Z"
     }
   },
   "mailboxes": {
     "alice@example.com": {
-      "nextSequence": 3,
+      "nextSequence": 4,
       "unreadIds": {},
       "readIds": {
-        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 2
+        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 2,
+        "60db5617-7097-446c-b4ee-685aab806697": 3
       }
     },
     "bob@example.com": {
-      "nextSequence": 12,
+      "nextSequence": 14,
       "unreadIds": {},
       "readIds": {
         "bd43d899-bb4f-4713-b22d-25ce1d6d581a": 7,
@@ -94,17 +116,18 @@
         "d9675647-41fe-4fbc-b1c8-0057e5601f22": 5,
         "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 4,
         "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 8,
-        "d5678c1d-2c02-4172-b8d5-f76924d9f921": 9
+        "d5678c1d-2c02-4172-b8d5-f76924d9f921": 9,
+        "b054f0a1-d0dc-4617-b66f-a5aab6098e5c": 12
       }
     },
     "carol@example.com": {
-      "nextSequence": 6,
-      "unreadIds": {
-        "738017a8-215a-4e87-8f0b-324f2fa283c6": 5
-      },
+      "nextSequence": 8,
+      "unreadIds": {},
       "readIds": {
         "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 2,
-        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 4
+        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 4,
+        "b054f0a1-d0dc-4617-b66f-a5aab6098e5c": 6,
+        "738017a8-215a-4e87-8f0b-324f2fa283c6": 5
       }
     }
   },
@@ -141,6 +164,18 @@
     },
     "bob@example.com\n40592062-16f8-4ced-9735-39d178aef781": {
       "fingerprint": "c10881772ada019df98004f9d3751e834dc693366b35b162d3e8065a720da045"
+    },
+    "bob@example.com\n51582513-d3bb-47f2-b2e3-e1e1331741de": {
+      "fingerprint": "d925fa22756f213f891bf7f9862040f76a359ade6a29c55cc271232a397e2e36"
+    },
+    "bob@example.com\nc6b7eae4-0b44-4600-86e6-17f49830a911": {
+      "fingerprint": "e747a930b6f66ca1e0d7e54a2396a6181a4f7310fd23d667f5fb7dddc1a3a566"
+    },
+    "alice@example.com\n9a417c64-30e9-4ae4-84c7-6e6e65088092": {
+      "fingerprint": "7b8f0beddcfbb96e4455fc5f131236fb983f42b29c1001d9a0bd213bc0a564a1"
+    },
+    "bob@example.com\n4a9efa43-f4fe-493f-b3f4-2ad2161ce594": {
+      "fingerprint": "e06a5fc72aa65f61b378d5d04a213db68bd43d1518fe8c02e3a2ac80cee546f3"
     }
   }
 }
