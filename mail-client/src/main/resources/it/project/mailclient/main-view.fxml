@@ -18,6 +18,9 @@
                 <Button text="Rispondi a tutti" onAction="#replyAll"/>
                 <Button text="Inoltra" onAction="#forward"/>
                 <Button fx:id="deleteButton" text="Elimina" onAction="#delete"/>
+                <Button fx:id="logoutButton"
+                        text="Disconnetti"
+                        onAction="#logout"/>
             </HBox>
             <SplitPane dividerPositions="0.4" VBox.vgrow="ALWAYS">
                 <ListView fx:id="emailList"/>

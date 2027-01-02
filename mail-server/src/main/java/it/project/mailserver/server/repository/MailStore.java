@@ -15,6 +15,8 @@ public final class MailStore {
     private final Path file;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private State state;
+    private final Set<String> activeAccounts = new HashSet<>(); // per gestire l'accesso di un singolo account per volta (no persistenza)
+
     public MailStore(Path file, List<String> accounts) throws IOException {
         this.file = file.toAbsolutePath();
         Files.createDirectories(this.file.getParent());
@@ -76,7 +78,8 @@ public final class MailStore {
         if (r.account() == null || !state.mailboxes.containsKey(r.account()))
             return Response.error("UNKNOWN_ACCOUNT", "Account inesistente");
         return switch (r.operation()) {
-            case "AUTH" -> Response.success("Accesso consentito");
+            case "AUTH" -> authenticate(r);
+            case "LOGOUT" -> logout(r);
             case "FETCH_NEW" -> fetch(r);
             case "SEND" -> send(r);
             case "DELETE" -> delete(r);
@@ -84,6 +87,7 @@ public final class MailStore {
             default -> Response.error("UNKNOWN_OPERATION", "Operazione sconosciuta");
         };
     }
+
     private Response fetch(Request r) {
 
         long cursor;
@@ -244,7 +248,11 @@ public final class MailStore {
         persist(updated);
         state = updated;
 
-        return Response.success("Messaggio eliminato");
+        String message = stillReferenced
+                ? "Messaggio eliminato dalla casella"
+                : "Messaggio eliminato dalla casella e rimosso dall'archivio centrale";
+
+        return Response.success(message);
     }
 
     private Response markRead(Request r) throws IOException {
@@ -285,4 +293,22 @@ public final class MailStore {
 
         return Response.success("Messaggio contrassegnato come letto");
     }
+
+    private Response authenticate(Request r) {
+        if (activeAccounts.contains(r.account())) {
+            return Response.error(
+                    "ACCOUNT_ALREADY_IN_USE",
+                    "Account già connesso da un altro client"
+            );
+        }
+
+        activeAccounts.add(r.account());
+        return Response.success("Accesso consentito");
+    }
+
+    private Response logout(Request r) {
+        activeAccounts.remove(r.account()); // rimuovo la mail dalla lista di client loggati
+        return Response.success("Disconnessione effettuata");
+    }
+
 }

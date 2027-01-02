@@ -64,4 +64,13 @@ public final class InboxModel {
 
         // Mantengo l'ID in ids per evitare reinserimenti dovuti a risposte duplicate.
     }
+
+    // elimino i dati dell'utente dal client (in modo da poterli vedere correttamente in caso di nuova connessione)
+    public void logout() {
+        account.set("");
+        emails.clear();
+        ids.clear();
+        unreadIds.clear();
+        cursor = "";
+    }
 }

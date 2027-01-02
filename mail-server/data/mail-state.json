@@ -54,6 +54,27 @@
       "subject": "test ricezione mail",
       "body": "test",
       "sentAt": "2026-12-28T02:11:07.965516300Z"
+    },
+    "d5678c1d-2c02-4172-b8d5-f76924d9f921": {
+      "id": "d5678c1d-2c02-4172-b8d5-f76924d9f921",
+      "sender": "carol@example.com",
+      "recipients": [
+        "bob@example.com"
+      ],
+      "subject": "info",
+      "body": "ci sei domani?",
+      "sentAt": "2027-01-02T01:12:17.741827600Z"
+    },
+    "738017a8-215a-4e87-8f0b-324f2fa283c6": {
+      "id": "738017a8-215a-4e87-8f0b-324f2fa283c6",
+      "sender": "bob@example.com",
+      "recipients": [
+        "bob@example.com",
+        "carol@example.com"
+      ],
+      "subject": "test cancellazione solo per bob",
+      "body": "test",
+      "sentAt": "2027-01-02T01:40:50.292344200Z"
     }
   },
   "mailboxes": {
@@ -65,24 +86,25 @@
       }
     },
     "bob@example.com": {
-      "nextSequence": 9,
+      "nextSequence": 12,
       "unreadIds": {},
       "readIds": {
         "bd43d899-bb4f-4713-b22d-25ce1d6d581a": 7,
         "5173e609-5575-463d-bb40-0e7f2963020e": 6,
         "d9675647-41fe-4fbc-b1c8-0057e5601f22": 5,
         "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 4,
-        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 8
+        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 8,
+        "d5678c1d-2c02-4172-b8d5-f76924d9f921": 9
       }
     },
     "carol@example.com": {
-      "nextSequence": 5,
+      "nextSequence": 6,
       "unreadIds": {
-        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 4
+        "738017a8-215a-4e87-8f0b-324f2fa283c6": 5
       },
       "readIds": {
         "6134a8ee-41b2-4c3c-8b96-bffc00b7a8e0": 2,
-        "5173e609-5575-463d-bb40-0e7f2963020e": 3
+        "6dcc6987-b5cb-450d-abcd-62ae0ed03f15": 4
       }
     }
   },
@@ -110,6 +132,15 @@
     },
     "alice@example.com\n1788cd77-736c-4a7b-98b0-86e5c0b91576": {
       "fingerprint": "5b74743f9bb058b2650f05abd14fd8106dc73342af61afae11b889a013899331"
+    },
+    "carol@example.com\na70e6e08-090c-49c8-b40e-feba502737cf": {
+      "fingerprint": "0fd727db1507a6b29e3c6864ee9dcc7563fc55064b02c3bba1c6927768b64c03"
+    },
+    "bob@example.com\n962714ab-5f71-42c2-8748-671ddc195a53": {
+      "fingerprint": "c89321bcd79bfc2df31b5e8c7341e2488aeffd77d77967d949db815d87129af0"
+    },
+    "bob@example.com\n40592062-16f8-4ced-9735-39d178aef781": {
+      "fingerprint": "c10881772ada019df98004f9d3751e834dc693366b35b162d3e8065a720da045"
     }
   }
 }

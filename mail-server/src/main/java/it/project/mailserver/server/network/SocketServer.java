@@ -58,7 +58,9 @@ public final class SocketServer implements AutoCloseable {
             catch (IOException e) { response = Response.error("SERVER_ERROR", "Errore di lettura o salvataggio"); log.accept("Errore: " + e.getMessage()); }
 
             if (request != null &&
-                    ("SEND".equals(request.operation())
+                    ("AUTH".equals(request.operation())
+                            || "LOGOUT".equals(request.operation())
+                            || "SEND".equals(request.operation())
                             || "MARK_READ".equals(request.operation())
                             || !response.ok())) {
 
@@ -66,6 +68,22 @@ public final class SocketServer implements AutoCloseable {
                         + " account=" + request.account()
                         + " esito=" + response.code()
                         + " " + response.message());
+            }
+
+            // Log specifico per gestione delle email eliminate
+            if (request != null
+                    && "DELETE".equals(request.operation())
+                    && response.ok()
+                    && !response.message().equals("Messaggio eliminato o già assente")) {
+
+                log.accept("DELETE account=" + request.account()
+                        + " emailId=" + request.emailId()
+                        + " esito=OK Messaggio eliminato dalla casella");
+
+                if (response.message().contains("rimosso dall'archivio centrale")) {
+                    log.accept("ARCHIVE_DELETE emailId=" + request.emailId()
+                            + " esito=OK Email rimossa definitivamente dall'archivio centrale");
+                }
             }
 
             out.write(gson.toJson(response));

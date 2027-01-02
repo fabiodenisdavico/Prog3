@@ -56,6 +56,10 @@ public final class ServerController {
             return LogType.ERROR;
         }
 
+        if (message.contains("AUTH") || message.contains("LOGOUT")) {
+            return LogType.CONNECTION;
+        }
+
         if (message.contains("SEND account=")) {
             return LogType.SEND;
         }

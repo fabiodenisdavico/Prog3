@@ -14,7 +14,9 @@ public final class MainController {
     @FXML private TextArea detailArea, bodyArea;
     @FXML private ListView<Email> emailList;
     @FXML private Label connectionLabel, messageLabel, accountLabel;
-    @FXML private Button loginButton, sendButton, deleteButton, cancelButton;
+    @FXML private Button loginButton, sendButton, deleteButton, cancelButton, logoutButton;
+
+
     private final InboxModel model = new InboxModel();
     private ClientService service;
     private String pendingRequestId;
@@ -26,7 +28,7 @@ public final class MainController {
                 System.getProperty("mail.host", "127.0.0.1"),
                 Integer.getInteger("mail.port", 4445)), this::error,
                 count -> {
-                    messageLabel.setText("Ricevuti " + count + " nuovi messaggi.");
+                    info("Ricevuti " + count + " nuovi messaggi.");
                     Alert notification = new Alert(Alert.AlertType.INFORMATION,
                             "Hai ricevuto " + count + " nuovi messaggi.", ButtonType.OK);
                     notification.setHeaderText("Nuova posta"); notification.show();
@@ -56,8 +58,22 @@ public final class MainController {
         });
 
         accountLabel.textProperty().bind(model.accountProperty());
-        connectionLabel.textProperty().bind(javafx.beans.binding.Bindings.when(
-                model.connectedProperty()).then("Connesso").otherwise("Non connesso"));
+
+        connectionLabel.textProperty().bind(
+                javafx.beans.binding.Bindings.when(model.accountProperty().isEmpty())
+                        .then("")
+                        .otherwise(
+                                javafx.beans.binding.Bindings.when(model.connectedProperty())
+                                        .then("Connesso")
+                                        .otherwise("Non connesso")
+                        )
+        );
+
+        model.connectedProperty().addListener((obs, wasConnected, isConnected) -> {
+            if (!wasConnected && isConnected && !model.account().isEmpty()) {
+                info("Connessione ripristinata.");
+            }
+        });
 
         emailList.getSelectionModel().selectedItemProperty().addListener((o, old, email) -> {
             detailArea.setText(email == null ? "" : "Da: " + email.sender()
@@ -82,17 +98,61 @@ public final class MainController {
     private void show(Pane pane, boolean visible) {
         pane.setVisible(visible); pane.setManaged(visible);
     }
-    private void error(String message) { messageLabel.setText(message); }
+    private void error(String message) {
+        messageLabel.setText(message);
+        messageLabel.setStyle("-fx-text-fill: #c62828;");
+    }
+
+    private void info(String message) {
+        messageLabel.setText(message);
+        messageLabel.setStyle("");
+    }
+
     @FXML private void login() {
         try {
             String account = EmailAddressValidator.validate(accountField.getText());
             loginButton.setDisable(true);
             service.login(account, () -> {
                 show(loginPane, false); show(inboxPane, true);
-                messageLabel.setText("Accesso effettuato.");
+                info("Accesso effettuato.");
             }, () -> loginButton.setDisable(false));
         } catch (IllegalArgumentException e) { error(e.getMessage()); }
     }
+
+    // logout della parte grafica
+    @FXML private void logout() {
+        logoutButton.setDisable(true);
+        inboxPane.setDisable(true);
+        composePane.setDisable(true);
+
+        service.logout(() -> {
+            // Pulizia delle informazioni locali
+            emailList.getSelectionModel().clearSelection();
+            detailArea.clear();
+            pendingReadIds.clear();
+
+            pendingRequestId = null;
+            pendingPayload = null;
+
+            accountField.clear();
+            recipientsField.clear();
+            subjectField.clear();
+            bodyArea.clear();
+
+            // Ritorno alla schermata iniziale
+            show(composePane, false);
+            show(inboxPane, false);
+            show(loginPane, true);
+
+            info("Disconnessione effettuata.");
+
+        }, () -> {
+            logoutButton.setDisable(false);
+            inboxPane.setDisable(false);
+            composePane.setDisable(false);
+        });
+    }
+
     private Email selected() {
         Email email = emailList.getSelectionModel().getSelectedItem();
         if (email == null) error("Seleziona prima un messaggio.");
@@ -143,7 +203,8 @@ public final class MainController {
             // Riutilizza la chiave per un nuovo tentativo identico dopo un timeout.
             sendButton.setDisable(true); cancelButton.setDisable(true);
             service.send(recipients, subject, body, pendingRequestId, () -> {
-                show(composePane, false); messageLabel.setText("Messaggio inviato.");
+                show(composePane, false);
+                info("Messaggio inviato.");
             }, () -> { sendButton.setDisable(false); cancelButton.setDisable(false); });
         } catch (IllegalArgumentException e) { error(e.getMessage()); }
     }

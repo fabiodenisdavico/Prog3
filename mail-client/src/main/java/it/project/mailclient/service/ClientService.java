@@ -55,6 +55,47 @@ public final class ClientService implements AutoCloseable {
         }, finish);
     }
 
+    public void logout(Runnable success, Runnable finish) {
+        String account = model.account();
+
+        // Interrompo le sincronizzazioni periodiche.
+        if (pollTask != null) {
+            pollTask.cancel(false);
+            pollTask = null;
+        }
+
+        polling.execute(() -> {
+            try {
+                connection.execute(request(
+                        "LOGOUT", account, null, null,
+                        null, null, null, null
+                ));
+
+                fx(() -> {
+                    model.connectedProperty().set(true);
+                    model.logout();
+                    initialSyncCompleted = false;
+                    success.run();
+                });
+
+            } catch (RemoteException e) {
+                fx(() -> {
+                    model.connectedProperty().set(true);
+                    error.accept(e.getMessage());
+                });
+
+            } catch (IOException e) {
+                fx(() -> {
+                    model.connectedProperty().set(false);
+                    error.accept("Server non raggiungibile. " + e.getMessage());
+                });
+
+            } finally {
+                fx(finish);
+            }
+        });
+    }
+
     public void send(List<String> recipients, String subject, String body,
                      String requestId, Runnable success, Runnable finish) {
         perform(request("SEND", model.account(), null, null, recipients, subject, body, requestId),
